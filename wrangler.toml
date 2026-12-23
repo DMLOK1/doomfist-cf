@@ -1,0 +1,12 @@
+name = "doomfist-relay"
+main = "index.js"
+compatibility_date = "2025-04-01"
+
+[durable_objects]
+bindings = [
+  { name = "RELAY", class_name = "RoomRelay" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomRelay"]
