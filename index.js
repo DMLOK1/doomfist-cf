@@ -1,6 +1,6 @@
 // ==========================================================
 // DOOMFIST OW1 — CLOUDFLARE WORKERS + DURABLE OBJECTS RELAY
-// Free Tier (No Credit Card!) — Middle East Edge (Riyadh/Dubai/Bahrain)
+// Free Tier (No Credit Card!) — Western Europe Low-Latency Hub (weur)
 // 100% Compatible with world.gd (v9) — No Godot code changes needed!
 // ==========================================================
 import { DurableObject } from "cloudflare:workers";
@@ -8,12 +8,12 @@ import { DurableObject } from "cloudflare:workers";
 const MAX_PLAYERS = 8;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-const HUB_NAME = "ME-DOOMFIST-HUB-V2";
+const HUB_NAME = "EU-DOOMFIST-HUB-V3";
 
 export default {
   async fetch(request, env) {
     const id = env.RELAY.idFromName(HUB_NAME);
-    const stub = env.RELAY.get(id, { locationHint: "me" });
+    const stub = env.RELAY.get(id, { locationHint: "weur" });
 
     const upgrade = request.headers.get("Upgrade");
     if (!upgrade || upgrade.toLowerCase() !== "websocket") {

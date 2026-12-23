@@ -1,5 +1,6 @@
-name = "doomfist-relay"
+name = "doomfist-cf"
 main = "index.js"
+workers_dev = true
 compatibility_date = "2025-04-01"
 
 [durable_objects]
