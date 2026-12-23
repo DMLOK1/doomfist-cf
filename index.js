@@ -8,19 +8,25 @@ import { DurableObject } from "cloudflare:workers";
 const MAX_PLAYERS = 8;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
+const HUB_NAME = "ME-DOOMFIST-HUB-V2";
+
 export default {
   async fetch(request, env) {
+    const id = env.RELAY.idFromName(HUB_NAME);
+    const stub = env.RELAY.get(id, { locationHint: "me" });
+
     const upgrade = request.headers.get("Upgrade");
     if (!upgrade || upgrade.toLowerCase() !== "websocket") {
-      return new Response("Doomfist Cloudflare Relay OK (Middle East Ready)\n", {
-        status: 200,
-        headers: { "Content-Type": "text/plain; charset=utf-8" }
-      });
+      const edgeColo = request.cf?.colo || "UNKNOWN";
+      const country = request.cf?.country || "UNKNOWN";
+      const infoRes = await stub.fetch("https://internal/info");
+      const infoText = await infoRes.text();
+      return new Response(
+        `Doomfist Cloudflare Relay OK\nYour Edge (Worker): ${edgeColo} (${country})\n${infoText}`,
+        { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } }
+      );
     }
 
-    // Route all rooms to a single Middle East Durable Object hub
-    const id = env.RELAY.idFromName("ME-DOOMFIST-HUB");
-    const stub = env.RELAY.get(id, { locationHint: "me" });
     return stub.fetch(request);
   }
 };
@@ -66,6 +72,23 @@ export class RoomRelay extends DurableObject {
   }
 
   async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/info") {
+      this._hydrateIfNeeded();
+      let doColo = "UNKNOWN";
+      try {
+        const tr = await fetch("https://www.cloudflare.com/cdn-cgi/trace");
+        const txt = await tr.text();
+        const m = txt.match(/colo=([A-Z0-9]+)/);
+        if (m) doColo = m[1];
+      } catch {
+        doColo = "FETCH_ERR";
+      }
+      return new Response(
+        `Room Server (Durable Object): ${doColo}\nHub ID: ${HUB_NAME}\nActive Rooms: ${this.rooms.size}\n`
+      );
+    }
+
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
 
